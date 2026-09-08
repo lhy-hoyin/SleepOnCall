@@ -1,5 +1,5 @@
 # ---- Stage 1: builder ----
-FROM python:3.11 AS builder
+FROM python:3.12 AS builder
 
 WORKDIR /app
 
@@ -9,7 +9,7 @@ RUN pip install --no-cache-dir --user -r requirements.txt
 
 
 # ---- Stage 2: final image ----
-FROM python:3.11-slim
+FROM python:3.12-slim
 
 WORKDIR /app
 
