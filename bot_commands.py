@@ -21,6 +21,13 @@ def tree(bot: discord.Client) -> app_commands.CommandTree:
     async def ping(interaction: discord.Interaction):
         await interaction.response.send_message(content=f'Hi! I\'m {bot.status}.')
 
+    @tree.command(name='sleep', description='sleep in <minutes>')
+    @app_commands.describe(timer='minutes until disconnect')
+    async def sleep(
+        interaction: discord.Interaction,
+        timer: int = 0):
+        await handle_disconnect_request(interaction, (timer * 60), None, None)
+
     @tree.command(name='dc', description='Quick disconnect')
     @app_commands.describe(
         timer='seconds until disconnect',
@@ -89,6 +96,7 @@ def tree(bot: discord.Client) -> app_commands.CommandTree:
         help_message = (
             "Here are the available commands:"
             f"\n{fmt_cmd('ping')} - Check for bot's status"
+            f"\n{fmt_cmd('sleep')} - Quick command to disconnect (in minutes)" 
             f"\n{fmt_cmd('dc')} - Quick disconnect"
             f"\n{fmt_cmd('disconnect_me')} - Set a timer to disconnect yourself"
             f"\n{fmt_cmd('check')} - Check if you have any pending disconnect requests"
@@ -98,7 +106,7 @@ def tree(bot: discord.Client) -> app_commands.CommandTree:
         if ALLOW_PROXY:
             help_message += (
                 f"\n{fmt_cmd('dc-all')} - Disconnect everyone in the current voice channel"
-                f"\n`/sleep-all xx` - Quick command to disconnect all in xx duration"
+                f"\n`/sleep-all xx` - Quick command to disconnect everyone in xx duration"
             )
 
         command = (command or "").lstrip("/").lower()
