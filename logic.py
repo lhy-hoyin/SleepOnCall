@@ -69,7 +69,7 @@ async def handle_disconnect_request(
 
     # Check if requester has permission to disconnect others
     self_request = requester.id == target.id
-    has_permission = requester.resolved_permissions.move_members
+    has_permission = (r_perms := requester.resolved_permissions) and r_perms.move_members
     if not self_request and not (ALLOW_PROXY and has_permission):
         await interaction.response.send_message(
             content=f'You do not have permission to disconnect {target.display_name}.',
@@ -100,9 +100,9 @@ async def handle_disconnect_request(
         return
 
     # Add to requests
-    if (self_request or has_permission) and message:
-        channel = await interaction.client.fetch_channel(interaction.channel_id)
-        add_request(target, timer, message, channel)
+    if (self_request or has_permission) and message \
+        and isinstance(interaction.channel, (discord.TextChannel, discord.Thread)):
+        add_request(target, timer, message, interaction.channel)
     else:
         add_request(target, timer)
     
@@ -118,10 +118,16 @@ async def handle_disconnect_request(
 
 
 async def handle_disconnect_all_request(interaction: discord.Interaction, timer: int):
+    if not isinstance(interaction.user, discord.Member):
+        await interaction.response.send_message(
+        content=f'You do not have permission to use this command.')
+        return
+    
     requester = interaction.user
-    has_permission = requester.resolved_permissions.move_members
     name = f'<@{requester.id}>' if MENTION_USER else f'{requester.display_name}'
 
+    # Check if requester has permission to disconnect others
+    has_permission = (r_perms := requester.resolved_permissions) and r_perms.move_members
     if not has_permission:
         await interaction.response.send_message(
             content=f'You do not have permission to disconnect everyone.',
@@ -153,6 +159,10 @@ async def handle_disconnect_all_request(interaction: discord.Interaction, timer:
 
     # Add a disconnect request for each member
     for member in vc_members:
+        # Convert ThreadMember to Member if the member is in a thread
+        if isinstance(member, discord.ThreadMember):
+            member = await member.thread.guild.fetch_member(member.id)
+
         if timer <= 0:
             await disconnect_user(member)
         else:
@@ -164,7 +174,7 @@ async def handle_disconnect_all_request(interaction: discord.Interaction, timer:
 
         # Mention members being disconnected
         if MENTION_USER:
-            msg += f'<@{member.id}>'
+            msg += f'<@{member.id}>\n'
     
     if requests_count() > 0 and not logic_loop.is_running():
         logic_loop.start()
@@ -207,7 +217,7 @@ async def handle_abort_request(
 
     # Check if requester has permission to disconnect others
     self_request = requester.id == target.id
-    has_permission = requester.resolved_permissions.move_members
+    has_permission = (r_perms := requester.resolved_permissions) and r_perms.move_members
     if not self_request and not (ALLOW_PROXY and has_permission):
         await interaction.response.send_message(
             content=f'You do not have permission to abort disconnecting {target.display_name}.',

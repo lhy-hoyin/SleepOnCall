@@ -13,7 +13,7 @@ def add_request(
     user: discord.Member,
     timer: int,
     message: str | None = None,
-    channel: discord.abc.GuildChannel | discord.Thread | None = None
+    channel: discord.TextChannel | discord.Thread | None = None
 ) -> None:
     requests[user] = Request(user=user, timer=timer)
     if message and channel:
